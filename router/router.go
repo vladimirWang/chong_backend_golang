@@ -9,6 +9,9 @@ import (
 func Router() *gin.Engine {
 	r := gin.Default()
 
+	// 静态资源：通过 /uploads/* 访问 uploads 目录下的图片等文件
+	r.Static("/static", "./uploads")
+
 	api := r.Group("/go_api")
 
 	{
