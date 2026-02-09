@@ -63,17 +63,15 @@ func (u *UserController) UploadFile(c *gin.Context) {
 		})
 	}
 
-	// 返回前端可直接使用的完整访问 URL，便于 <img src=""> 等使用
 	baseUrl := getPublicBaseURL()
 
 	c.JSON(http.StatusOK, gin.H{
-		"message": "上传成功: ",
+		"message": "上传成功",
 		"code":    200,
-		"data":    baseUrl,
-		// "data": {
-		// 	"filePath": filePath,
-		// 	"baseUrl":  baseUrl,
-		// },
+		"data": gin.H{
+			"filePath": filePath,
+			"baseUrl":  baseUrl,
+		},
 	})
 
 }
