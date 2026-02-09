@@ -1,2 +1,5 @@
 tmp/
 uploads/
+.env.dev
+.env.prod
+.env.example

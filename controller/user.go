@@ -6,11 +6,23 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 )
 
-const uploads = "uploads"
+const (
+	uploads        = "uploads"
+	defaultBaseURL = "http://localhost:8888"
+)
+
+// getPublicBaseURL 供前端访问接口和静态资源的域名/基础 URL，需与 PUBLIC_BASE_URL 环境变量一致
+func getPublicBaseURL() string {
+	if v := os.Getenv("PUBLIC_BASE_URL"); v != "" {
+		return strings.TrimSuffix(v, "/")
+	}
+	return defaultBaseURL
+}
 
 type UserController struct{}
 
@@ -51,9 +63,17 @@ func (u *UserController) UploadFile(c *gin.Context) {
 		})
 	}
 
+	// 返回前端可直接使用的完整访问 URL，便于 <img src=""> 等使用
+	baseUrl := getPublicBaseURL()
+
 	c.JSON(http.StatusOK, gin.H{
-		"message": "上传成功: " + file.Filename + "; filePath: " + filePath,
-		"code":    0,
+		"message": "上传成功: ",
+		"code":    200,
+		"data":    baseUrl,
+		// "data": {
+		// 	"filePath": filePath,
+		// 	"baseUrl":  baseUrl,
+		// },
 	})
 
 }
