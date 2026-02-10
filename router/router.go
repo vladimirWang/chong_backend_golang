@@ -2,6 +2,7 @@ package router
 
 import (
 	"chong_backend_golang/controller"
+	"chong_backend_golang/middlewares"
 
 	"github.com/gin-gonic/gin"
 )
@@ -15,7 +16,7 @@ func Router() *gin.Engine {
 	api := r.Group("/go_api")
 
 	{
-		userApi := api.Group("/user")
+		userApi := api.Group("/user", middlewares.AuthMiddleware())
 		{
 			userApi.GET("/", func(ctx *gin.Context) {
 				(&controller.UserController{}).GetUser(ctx)

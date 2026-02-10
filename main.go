@@ -1,11 +1,16 @@
 package main
 
 import (
+	"chong_backend_golang/redisClient"
 	"chong_backend_golang/router"
+	"log"
 	"os"
 )
 
 func main() {
+	if err := redisClient.Init(); err != nil {
+		log.Fatalf("redis init failed: %v", err)
+	}
 	addr := getServerAddr()
 	r := router.Router()
 	r.Run(addr)
