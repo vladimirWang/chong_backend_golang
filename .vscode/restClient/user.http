@@ -1,0 +1,10 @@
+@base=http://localhost:8888/go_api
+@token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoiYWFjaGVuMjAxMkBvdXRsb29rLmNvbSIsInVzZXJuYW1lIjoibWlrZSIsImV4cCI6MTc3MTYyNTY2MywiaWF0IjoxNzcxNTM5MjYzfQ.bFY4Tva0qEs_2KtGd4y-V4ibLxtInBS8ygF7s3UwvUQ
+
+### 根据 id 获取用户信息
+GET {{base}}/user/info/1
+Authorization: {{token}}
+
+### 获取用户信息（列表/当前用户等）
+GET {{base}}/user/
+Authorization: {{token}}

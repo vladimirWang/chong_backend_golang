@@ -1,11 +1,13 @@
 package controller
 
 import (
+	"chong_backend_golang/models"
 	"chong_backend_golang/utils"
 	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -78,4 +80,22 @@ func (u *UserController) UploadFile(c *gin.Context) {
 
 func EnsureUpload() error {
 	return os.MkdirAll(uploads, 0755)
+}
+
+func (u *UserController) GetUserInfo(c *gin.Context) {
+	idStr := c.Param("id")
+	id, _ := strconv.Atoi(idStr)
+	user, err := models.GetUserTest(id)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"message": "服务器内部异常",
+			"code":    -1,
+		})
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"data":    user,
+		"message": "获取用户信息成功",
+		"code":    200,
+	})
+
 }

@@ -18,12 +18,16 @@ func Router() *gin.Engine {
 	{
 		userApi := api.Group("/user", middlewares.AuthMiddleware())
 		{
+			// 使用 "" 匹配 /go_api/user，避免 /user 被重定向到 /user/ 导致 Authorization 丢失
 			userApi.GET("/", func(ctx *gin.Context) {
 				(&controller.UserController{}).GetUser(ctx)
 			})
 
 			userApi.POST("/upload", func(ctx *gin.Context) {
 				(&controller.UserController{}).UploadFile(ctx)
+			})
+			userApi.GET("/info/:id", func(ctx *gin.Context) {
+				(&controller.UserController{}).GetUserInfo(ctx)
 			})
 		}
 	}
