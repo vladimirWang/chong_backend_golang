@@ -8,3 +8,7 @@ Authorization: {{token}}
 ### 获取用户信息（列表/当前用户等）
 GET {{base}}/user/
 Authorization: {{token}}
+
+### 检查文件是否存在
+GET {{base}}/user/checkFileExisted/123
+Authorization: {{token}}

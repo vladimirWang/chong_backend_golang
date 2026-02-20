@@ -26,6 +26,9 @@ func Router() *gin.Engine {
 			userApi.POST("/upload", func(ctx *gin.Context) {
 				(&controller.UserController{}).UploadFile(ctx)
 			})
+			userApi.GET("/checkFileExisted/:hash", func(ctx *gin.Context) {
+				(&controller.UserController{}).CheckFileExistedByHash(ctx)
+			})
 			userApi.GET("/info/:id", func(ctx *gin.Context) {
 				(&controller.UserController{}).GetUserInfo(ctx)
 			})

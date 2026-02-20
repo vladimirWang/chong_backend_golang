@@ -45,6 +45,10 @@ func (u *UserController) UploadFile(c *gin.Context) {
 		})
 		return
 	}
+
+	// hash 为表单字段（字符串），用 PostForm；不要用 FormFile（用于上传文件）
+	hash := c.PostForm("hash")
+	fmt.Println("----hash----", hash)
 	// TODO file.Close
 	// defer file.Close()
 
@@ -97,5 +101,38 @@ func (u *UserController) GetUserInfo(c *gin.Context) {
 		"message": "获取用户信息成功",
 		"code":    200,
 	})
+
+}
+
+func (u *UserController) CheckFileExistedByHash(c *gin.Context) {
+	hash := c.Param("hash")
+	file, err := models.CheckFileExistedByHash(hash)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"message": "服务器内部异常",
+			"code":    -1,
+		})
+		return
+	}
+	if file != nil {
+		c.JSON(http.StatusOK, gin.H{
+			"data": gin.H{
+				"existed":  true,
+				"filePath": file.FilePath,
+				"baseUrl":  getPublicBaseURL(),
+			},
+			"message": "检查文件是否存在成功",
+			"code":    200,
+		})
+	} else {
+		c.JSON(http.StatusOK, gin.H{
+			"data": gin.H{
+				"existed":  false,
+				"filePath": "",
+			},
+			"message": "检查文件是否存在成功",
+			"code":    200,
+		})
+	}
 
 }
