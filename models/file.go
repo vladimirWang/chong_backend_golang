@@ -7,7 +7,7 @@ import (
 	"gorm.io/gorm"
 )
 
-type File struct {
+type FileHash struct {
 	// Id        int    `gorm:"primaryKey"`
 	// Username  string `gorm:"not null;unique"`
 	// Email     string `gorm:"not null;unique"`
@@ -19,12 +19,12 @@ type File struct {
 	FilePath string
 }
 
-func (File) TableName() string {
-	return "file"
+func (FileHash) TableName() string {
+	return "FileHash"
 }
 
-func CheckFileExistedByHash(hash string) (*File, error) {
-	var file File
+func CheckFileExistedByHash(hash string) (*FileHash, error) {
+	var file FileHash
 	err := dao.Db.Where("hash = ?", hash).First(&file).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -33,4 +33,14 @@ func CheckFileExistedByHash(hash string) (*File, error) {
 		return nil, err
 	}
 	return &file, nil
+}
+
+func CreateHash(hash string, filePath string) (int, error) {
+	fileHash := FileHash{Hash: hash, FilePath: filePath}
+
+	err := dao.Db.Create(&fileHash).Error
+	if err != nil {
+		return 0, err
+	}
+	return fileHash.Id, nil
 }

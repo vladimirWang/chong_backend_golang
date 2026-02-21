@@ -1,6 +1,5 @@
 @base=http://localhost:8888/go_api
-@token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoiYWFjaGVuMjAxMkBvdXRsb29rLmNvbSIsInVzZXJuYW1lIjoibWlrZSIsImV4cCI6MTc3MTYyNTY2MywiaWF0IjoxNzcxNTM5MjYzfQ.bFY4Tva0qEs_2KtGd4y-V4ibLxtInBS8ygF7s3UwvUQ
-
+@token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoiYWFjaGVuMjAxMkBvdXRsb29rLmNvbSIsInVzZXJuYW1lIjoibWlrZSIsImV4cCI6MTc3MTczNTUzOSwiaWF0IjoxNzcxNjQ5MTM5fQ.44fSCHj89kVGS13H4G3EVMIzWnXlExokqzIW5nbIOik
 ### 根据 id 获取用户信息
 GET {{base}}/user/info/1
 Authorization: {{token}}
@@ -12,3 +11,13 @@ Authorization: {{token}}
 ### 检查文件是否存在
 GET {{base}}/user/checkFileExisted/123
 Authorization: {{token}}
+
+### 检查文件是否存在
+POST {{base}}/user/createHash
+Authorization: {{token}}
+Content-Type: application/json
+
+{
+    "filePath": "123",
+    "hash": "123"
+}

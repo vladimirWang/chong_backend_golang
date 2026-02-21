@@ -32,6 +32,9 @@ func Router() *gin.Engine {
 			userApi.GET("/info/:id", func(ctx *gin.Context) {
 				(&controller.UserController{}).GetUserInfo(ctx)
 			})
+			userApi.POST("/createHash", func(ctx *gin.Context) {
+				(&controller.UserController{}).CreateHash(ctx)
+			})
 		}
 	}
 
