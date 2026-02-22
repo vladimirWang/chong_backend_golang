@@ -4,6 +4,7 @@ import (
 	"chong_backend_golang/models"
 	"chong_backend_golang/utils"
 	"fmt"
+	"mime/multipart"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -32,23 +33,23 @@ func (u *UserController) GetUser(c *gin.Context) {
 	c.String(http.StatusOK, "user get")
 }
 
+type UploadFileReq struct {
+	Hash string                `form:"hash" binding:"required"`
+	File *multipart.FileHeader `form:"file" binding:"required"`
+}
+
 func (u *UserController) UploadFile(c *gin.Context) {
-	file, err := c.FormFile("file")
-	if err != nil {
+	var req UploadFileReq
+	if err := c.ShouldBind(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"message": "请上传文件: " + err.Error(),
+			"message": "参数异常: " + err.Error(),
 			"code":    -1,
 		})
 		return
 	}
-	hash := c.PostForm("hash")
-	if hash == "" {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"message": "hash 参数不能为空",
-			"code":    -1,
-		})
-		return
-	}
+
+	hash := req.Hash
+	file := req.File
 	// 检查这个hash是否已经存在
 	fileHash, err := models.CheckFileExistedByHash(hash)
 	if err != nil {
@@ -82,9 +83,6 @@ func (u *UserController) UploadFile(c *gin.Context) {
 		return
 	}
 
-	// TODO file.Close
-	// defer file.Close()
-
 	if err := EnsureUpload(); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"message": "服务器内部异常: " + err.Error(),
@@ -94,7 +92,6 @@ func (u *UserController) UploadFile(c *gin.Context) {
 	}
 
 	storageFilename := utils.GenerateUUID() + ext
-
 	filePath := filepath.Join(uploads, storageFilename)
 	if err := c.SaveUploadedFile(file, filePath); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
@@ -113,7 +110,6 @@ func (u *UserController) UploadFile(c *gin.Context) {
 		})
 		return
 	}
-	// fmt.Println("----id----", id)
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "上传成功",
@@ -123,7 +119,6 @@ func (u *UserController) UploadFile(c *gin.Context) {
 			"baseUrl":  baseUrl,
 		},
 	})
-
 }
 
 func EnsureUpload() error {
