@@ -8,15 +8,9 @@ import (
 )
 
 type FileHash struct {
-	// Id        int    `gorm:"primaryKey"`
-	// Username  string `gorm:"not null;unique"`
-	// Email     string `gorm:"not null;unique"`
-	// Password  string `gorm:"not null"`
-	// CreatedAt time.Time
-	// UpdatedAt time.Time
-	Id       int
-	Hash     string
-	FilePath string
+	Id       int    `gorm:"column:id;primaryKey;autoIncrement"`
+	Hash     string `gorm:"column:hash"`
+	FilePath string `gorm:"column:filePath"`
 }
 
 func (FileHash) TableName() string {
