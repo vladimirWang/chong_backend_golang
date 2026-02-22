@@ -34,7 +34,21 @@ func (u *UserController) GetUser(c *gin.Context) {
 
 func (u *UserController) UploadFile(c *gin.Context) {
 	file, err := c.FormFile("file")
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"message": "请上传文件: " + err.Error(),
+			"code":    -1,
+		})
+		return
+	}
 	hash := c.PostForm("hash")
+	if hash == "" {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"message": "hash 参数不能为空",
+			"code":    -1,
+		})
+		return
+	}
 	// 检查这个hash是否已经存在
 	fileHash, err := models.CheckFileExistedByHash(hash)
 	if err != nil {
