@@ -160,7 +160,7 @@ func (u *UserController) CheckFileExistedByHash(c *gin.Context) {
 				"filePath": file.FilePath,
 				"baseUrl":  getPublicBaseURL(),
 			},
-			"message": "检查文件是否存在成功",
+			"message": "文件上传成功",
 			"code":    200,
 		})
 	} else {
@@ -169,7 +169,7 @@ func (u *UserController) CheckFileExistedByHash(c *gin.Context) {
 				"existed":  false,
 				"filePath": "",
 			},
-			"message": "检查文件是否存在成功",
+			"message": "文件上传成功",
 			"code":    200,
 		})
 	}
