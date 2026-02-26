@@ -3,3 +3,4 @@ uploads/
 .env.dev
 .env.prod
 .env.example
+.DS_Store
