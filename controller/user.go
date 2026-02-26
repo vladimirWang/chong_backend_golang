@@ -4,10 +4,12 @@ import (
 	"chong_backend_golang/models"
 	"chong_backend_golang/utils"
 	"fmt"
+	"io"
 	"mime/multipart"
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -300,17 +302,121 @@ func (u *UserController) MergeChunks(c *gin.Context) {
 	}
 	hash := req.Hash
 	fileName := req.Filename
-	fmt.Println("---MergeChunks-hash----", hash)
-	fmt.Println("---MergeChunks-fileName----", fileName)
-	// chunks, err := models.GetChunksByHash(hash)
-	// if err != nil {
-	// 	c.JSON(http.StatusInternalServerError, gin.H{
-	// 		"message": "服务器内部异常",
-	// 		"code":    -1,
-	// 	})
-	// }
+
+	// 根据 hash 找到对应文件夹
+	chunkDir := filepath.Join(uploads, hash)
+	dirInfo, err := os.Stat(chunkDir)
+	if err != nil || !dirInfo.IsDir() {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"message": "未找到对应的分片目录",
+			"code":    -1,
+		})
+		return
+	}
+
+	// 读取文件夹内所有分片文件
+	entries, err := os.ReadDir(chunkDir)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"message": "读取分片目录失败: " + err.Error(),
+			"code":    -1,
+		})
+		return
+	}
+
+	// 筛选 chunk_* 文件并按 index 排序
+	type chunkEntry struct {
+		index int
+		path  string
+	}
+	var chunks []chunkEntry
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		name := e.Name()
+		if strings.HasPrefix(name, "chunk_") {
+			idxStr := strings.TrimPrefix(name, "chunk_")
+			// 去掉扩展名部分，取纯数字 index
+			idxStr = strings.Split(idxStr, ".")[0]
+			idx, err := strconv.Atoi(idxStr)
+			if err != nil {
+				continue
+			}
+			chunks = append(chunks, chunkEntry{index: idx, path: filepath.Join(chunkDir, name)})
+		}
+	}
+	fmt.Println("----hash----", hash)
+	fmt.Println("----filename----", fileName)
+	fmt.Println("----chunks----", len(chunks))
+	sort.Slice(chunks, func(i, j int) bool { return chunks[i].index < chunks[j].index })
+
+	if len(chunks) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"message": "分片目录为空",
+			"code":    -1,
+		})
+		return
+	}
+
+	// 创建合并后的目标文件
+	if fileName == "" {
+		fileName = hash
+	}
+	_, ext, _ := utils.SanitizeFilename(fileName)
+	if ext == "" {
+		ext = ".bin"
+	}
+	storageFilename := utils.GenerateUUID() + ext
+	destPath := filepath.Join(uploads, storageFilename)
+	destFile, err := os.Create(destPath)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"message": "创建合并文件失败: " + err.Error(),
+			"code":    -1,
+		})
+		return
+	}
+	defer destFile.Close()
+
+	// 按顺序读取分片并写入目标文件
+	for _, ce := range chunks {
+		f, err := os.Open(ce.path)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"message": "读取分片失败: " + err.Error(),
+				"code":    -1,
+			})
+			return
+		}
+		_, err = io.Copy(destFile, f)
+		f.Close()
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"message": "合并分片失败: " + err.Error(),
+				"code":    -1,
+			})
+			return
+		}
+	}
+
+	// 存入数据库
+	_, err = models.CreateHash(hash, destPath)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"message": "保存文件记录失败",
+			"code":    -1,
+		})
+		return
+	}
+
+	baseUrl := getPublicBaseURL()
 	c.JSON(http.StatusOK, gin.H{
 		"message": "合并分片文件成功",
 		"code":    200,
+		"data": gin.H{
+			"filePath": destPath,
+			"baseUrl":  baseUrl,
+		},
 	})
 }

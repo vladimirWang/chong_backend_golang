@@ -1,5 +1,5 @@
 @base=http://localhost:8888/go_api
-@token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoiYWFjaGVuMjAxMkBvdXRsb29rLmNvbSIsInVzZXJuYW1lIjoibWlrZSIsImV4cCI6MTc3MjA2OTE1MywiaWF0IjoxNzcxOTgyNzUzfQ.eP-kh0FceisktaJvCwE1Ksf3PeLEBR0dfWIBAzoieWY
+@token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoiYWFjaGVuMjAxMkBvdXRsb29rLmNvbSIsInVzZXJuYW1lIjoibWlrZSIsImV4cCI6MTc3MjE3NzU2NCwiaWF0IjoxNzcyMDkxMTY0fQ.fF9yjinm1P7rpNJfUfh1GfPNBJjAvWDl3I6HlGpqbWg
 ### 根据 id 获取用户信息
 GET {{base}}/user/info/1
 Authorization: {{token}}
@@ -67,3 +67,13 @@ Content-Type: text/plain
 
 < ../../test_chunk.txt
 ------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+### 合并分片文件
+POST {{base}}/user/mergeChunks
+Authorization: {{token}}
+Content-Type: application/json
+
+{
+    "hash": "c40788c8a7c2198732b2031843a4f893",
+    "filename": "test_chunk.zip"
+}
