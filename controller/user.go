@@ -83,7 +83,7 @@ func (u *UserController) UploadFile(c *gin.Context) {
 		return
 	}
 
-	if err := EnsureUpload(); err != nil {
+	if err := EnsureUpload(uploads); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"message": "服务器内部异常: " + err.Error(),
 			"code":    -1,
@@ -121,8 +121,8 @@ func (u *UserController) UploadFile(c *gin.Context) {
 	})
 }
 
-func EnsureUpload() error {
-	return os.MkdirAll(uploads, 0755)
+func EnsureUpload(targetDir string) error {
+	return os.MkdirAll(targetDir, 0755)
 }
 
 func (u *UserController) GetUserInfo(c *gin.Context) {
@@ -217,5 +217,71 @@ func (u *UserController) CreateHash(c *gin.Context) {
 			"filePath": filePath,
 			"hash":     hash,
 		},
+	})
+}
+
+type UploadChunkFileReq struct {
+	// Index int                   `form:"index" binding:"required"`
+	Hash string                `form:"hash" binding:"required"` // 完整文件的hash
+	File *multipart.FileHeader `form:"file" binding:"required"`
+}
+
+func (u *UserController) UploadChunkFile(c *gin.Context) {
+	var req UploadChunkFileReq
+	if err := c.ShouldBind(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"message": "参数异常: " + err.Error(),
+			"code":    -1,
+		})
+		return
+	}
+	hash := req.Hash
+	// index := req.Index
+	file := req.File
+	fmt.Println("----hash----", hash)
+	fmt.Println("----file----", file)
+	// fmt.Println("----index----", index)
+
+	// 获取文件名和扩展名
+	_, ext, err := utils.SanitizeFilename(file.Filename)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"message": "参数异常: " + err.Error(),
+			"code":    -1,
+		})
+		return
+	}
+
+	// 创建存放分片文件的目录
+	targetDir := uploads + "/" + hash
+	if err := EnsureUpload(targetDir); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"message": "服务器内部异常: " + err.Error(),
+			"code":    -1,
+		})
+		return
+	}
+
+	// 生成存储文件名
+	storageFilename := utils.GenerateUUID() + ext
+	filePath := filepath.Join(targetDir, storageFilename)
+	// 保存分片文件
+	if err := c.SaveUploadedFile(file, filePath); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"message": "服务器内部异常",
+			"code":    0,
+		})
+		return
+	}
+	// id, err := models.CreateHash(hash, filePath)
+	// if err != nil {
+	// 	c.JSON(http.StatusInternalServerError, gin.H{
+	// 		"message": "服务器内部异常",
+	// 		"code":    -1,
+	// 	})
+	// }
+	c.JSON(http.StatusOK, gin.H{
+		"message": "文件上传成功 chunk",
+		"code":    200,
 	})
 }
