@@ -221,12 +221,12 @@ func (u *UserController) CreateHash(c *gin.Context) {
 }
 
 type UploadChunkFileReq struct {
-	// Index int                   `form:"index" binding:"required"`
-	Hash string                `form:"hash" binding:"required"` // 完整文件的hash
-	File *multipart.FileHeader `form:"file" binding:"required"`
+	Index string                `form:"index" binding:"required"`
+	Hash  string                `form:"hash" binding:"required"` // 完整文件的hash
+	File  *multipart.FileHeader `form:"file" binding:"required"`
 }
 
-func (u *UserController) UploadChunkFile(c *gin.Context) {
+func (u *UserController) UploadChunks(c *gin.Context) {
 	var req UploadChunkFileReq
 	if err := c.ShouldBind(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
@@ -236,11 +236,8 @@ func (u *UserController) UploadChunkFile(c *gin.Context) {
 		return
 	}
 	hash := req.Hash
-	// index := req.Index
+	index := req.Index
 	file := req.File
-	fmt.Println("----hash----", hash)
-	fmt.Println("----file----", file)
-	// fmt.Println("----index----", index)
 
 	// 获取文件名和扩展名
 	_, ext, err := utils.SanitizeFilename(file.Filename)
@@ -261,9 +258,10 @@ func (u *UserController) UploadChunkFile(c *gin.Context) {
 		})
 		return
 	}
-
+	fmt.Println("----ext----", ext)
 	// 生成存储文件名
-	storageFilename := utils.GenerateUUID() + ext
+	// storageFilename := utils.GenerateUUID() + ext
+	storageFilename := "chunk_" + index + ext
 	filePath := filepath.Join(targetDir, storageFilename)
 	// 保存分片文件
 	if err := c.SaveUploadedFile(file, filePath); err != nil {
@@ -282,6 +280,37 @@ func (u *UserController) UploadChunkFile(c *gin.Context) {
 	// }
 	c.JSON(http.StatusOK, gin.H{
 		"message": "文件上传成功 chunk",
+		"code":    200,
+	})
+}
+
+type MergeChunksReq struct {
+	Hash     string `json:"hash"`
+	Filename string `json:"filename"`
+}
+
+func (u *UserController) MergeChunks(c *gin.Context) {
+	var req MergeChunksReq
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"message": "参数异常: " + err.Error(),
+			"code":    -1,
+		})
+		return
+	}
+	hash := req.Hash
+	fileName := req.Filename
+	fmt.Println("---MergeChunks-hash----", hash)
+	fmt.Println("---MergeChunks-fileName----", fileName)
+	// chunks, err := models.GetChunksByHash(hash)
+	// if err != nil {
+	// 	c.JSON(http.StatusInternalServerError, gin.H{
+	// 		"message": "服务器内部异常",
+	// 		"code":    -1,
+	// 	})
+	// }
+	c.JSON(http.StatusOK, gin.H{
+		"message": "合并分片文件成功",
 		"code":    200,
 	})
 }

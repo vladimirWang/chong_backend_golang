@@ -35,8 +35,12 @@ func Router() *gin.Engine {
 			userApi.POST("/createHash", func(ctx *gin.Context) {
 				(&controller.UserController{}).CreateHash(ctx)
 			})
-			userApi.POST("/uploadChunkFile", func(ctx *gin.Context) {
-				(&controller.UserController{}).UploadChunkFile(ctx)
+			userApi.POST("/uploadChunk", func(ctx *gin.Context) {
+				(&controller.UserController{}).UploadChunks(ctx)
+			})
+
+			userApi.POST("/mergeChunks", func(ctx *gin.Context) {
+				(&controller.UserController{}).MergeChunks(ctx)
 			})
 		}
 	}
