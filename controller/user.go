@@ -17,17 +17,8 @@ import (
 )
 
 const (
-	uploads        = "uploads"
-	defaultBaseURL = "http://localhost:8888"
+	uploads = "uploads"
 )
-
-// getPublicBaseURL 供前端访问接口和静态资源的域名/基础 URL，需与 PUBLIC_BASE_URL 环境变量一致
-func getPublicBaseURL() string {
-	if v := os.Getenv("PUBLIC_BASE_URL"); v != "" {
-		return strings.TrimSuffix(v, "/")
-	}
-	return defaultBaseURL
-}
 
 type UserController struct{}
 
@@ -62,7 +53,7 @@ func (u *UserController) UploadFile(c *gin.Context) {
 		return
 	}
 
-	baseUrl := getPublicBaseURL()
+	baseUrl := utils.GetPublicBaseURL()
 	if fileHash != nil {
 		c.JSON(http.StatusOK, gin.H{
 			"message": "上传成功",
@@ -160,7 +151,7 @@ func (u *UserController) CheckFileExistedByHash(c *gin.Context) {
 			"data": gin.H{
 				"existed":  true,
 				"filePath": file.FilePath,
-				"baseUrl":  getPublicBaseURL(),
+				"baseUrl":  utils.GetPublicBaseURL(),
 			},
 			"message": "文件上传成功",
 			"code":    200,
@@ -281,7 +272,7 @@ func (u *UserController) UploadChunks(c *gin.Context) {
 	// 	})
 	// }
 	c.JSON(http.StatusOK, gin.H{
-		"message": "文件上传成功 chunk",
+		"message": "文件上传成功",
 		"code":    200,
 	})
 }
@@ -303,6 +294,21 @@ func (u *UserController) MergeChunks(c *gin.Context) {
 	hash := req.Hash
 	fileName := req.Filename
 
+	file, err := models.CheckFileExistedByHash(hash)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"message": "服务器内部异常",
+			"code":    -1,
+		})
+		return
+	}
+	if file != nil {
+		c.JSON(http.StatusOK, gin.H{
+			"message": "文件已存在",
+			"code":    200,
+		})
+		return
+	}
 	// 根据 hash 找到对应文件夹
 	chunkDir := filepath.Join(uploads, hash)
 	dirInfo, err := os.Stat(chunkDir)
@@ -346,9 +352,6 @@ func (u *UserController) MergeChunks(c *gin.Context) {
 			chunks = append(chunks, chunkEntry{index: idx, path: filepath.Join(chunkDir, name)})
 		}
 	}
-	fmt.Println("----hash----", hash)
-	fmt.Println("----filename----", fileName)
-	fmt.Println("----chunks----", len(chunks))
 	sort.Slice(chunks, func(i, j int) bool { return chunks[i].index < chunks[j].index })
 
 	if len(chunks) == 0 {
@@ -359,15 +362,22 @@ func (u *UserController) MergeChunks(c *gin.Context) {
 		return
 	}
 
-	// 创建合并后的目标文件
+	// 创建合并后的目标文件，使用 filename 作为文件名
 	if fileName == "" {
 		fileName = hash
 	}
-	_, ext, _ := utils.SanitizeFilename(fileName)
+	safeMain, ext, err := utils.SanitizeFilename(fileName)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"message": "文件名不合法: " + err.Error(),
+			"code":    -1,
+		})
+		return
+	}
 	if ext == "" {
 		ext = ".bin"
 	}
-	storageFilename := utils.GenerateUUID() + ext
+	storageFilename := safeMain + ext
 	destPath := filepath.Join(uploads, storageFilename)
 	destFile, err := os.Create(destPath)
 	if err != nil {
@@ -400,17 +410,17 @@ func (u *UserController) MergeChunks(c *gin.Context) {
 		}
 	}
 
-	// 存入数据库
-	_, err = models.CreateHash(hash, destPath)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"message": "保存文件记录失败",
-			"code":    -1,
-		})
-		return
-	}
+	// // 存入数据库
+	// _, err = models.CreateHash(hash, destPath)
+	// if err != nil {
+	// 	c.JSON(http.StatusInternalServerError, gin.H{
+	// 		"message": "保存文件记录失败",
+	// 		"code":    -1,
+	// 	})
+	// 	return
+	// }
 
-	baseUrl := getPublicBaseURL()
+	baseUrl := utils.GetPublicBaseURL()
 	c.JSON(http.StatusOK, gin.H{
 		"message": "合并分片文件成功",
 		"code":    200,
