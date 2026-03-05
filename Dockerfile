@@ -3,6 +3,9 @@ FROM golang:1.24-alpine AS builder
 
 WORKDIR /app
 
+# 国内环境使用 Go 模块代理，避免 proxy.golang.org 超时
+ENV GOPROXY=https://goproxy.cn,direct
+
 # 安装依赖
 COPY go.mod go.sum ./
 RUN go mod download
